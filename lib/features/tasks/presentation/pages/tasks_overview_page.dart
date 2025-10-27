@@ -10,11 +10,30 @@ class TasksOverviewPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tasksAsyncValue = ref.watch(tasksProvider);
+    final tasksAsyncValue = ref.watch(filteredTasksProvider);
+    final searchQuery = ref.watch(searchQueryProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Task Manager'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: TextField(
+              onChanged: (query) {
+                searchQuery.state = query;
+              },
+              decoration: InputDecoration(
+                hintText: 'Search tasks...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8.0),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       body: tasksAsyncValue.when(
         data: (tasks) {
@@ -49,31 +68,34 @@ class TasksOverviewPage extends ConsumerWidget {
                   child: ListTile(
                     title: Text(task.title),
                     subtitle: Text(task.description),
-                    leading: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: task.completed,
-                          onChanged: (bool? value) async {
-                            if (task.id != null && value != null) {
-                              final updatedTask = task.copyWith(completed: value);
-                              await ref.read(tasksProvider.notifier).editTask(updatedTask);
-                            }
-                          },
-                        ),
-                        if (task.completed) // Conditionally show delete button
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () async {
-                              if (task.id != null) {
-                                await ref.read(tasksProvider.notifier).deleteTask(task.id!); // Delete task
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Task \'\'${task.title}\'\' deleted')),
-                                );
+                    leading: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Checkbox(
+                            value: task.completed,
+                            onChanged: (bool? value) async {
+                              if (task.id != null && value != null) {
+                                final updatedTask = task.copyWith(completed: value);
+                                await ref.read(tasksProvider.notifier).editTask(updatedTask);
                               }
                             },
                           ),
-                      ],
+                          if (task.completed) // Conditionally show delete button
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () async {
+                                if (task.id != null) {
+                                  await ref.read(tasksProvider.notifier).deleteTask(task.id!); // Delete task
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Task \'\'${task.title}\'\' deleted')),
+                                  );
+                                }
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.edit),

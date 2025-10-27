@@ -18,6 +18,27 @@ final getAllTasksUseCaseProvider = Provider((ref) => GetAllTasks(ref.watch(tasks
 final deleteTaskUseCaseProvider = Provider((ref) => DeleteTask(ref.watch(tasksRepositoryProvider))); // Provide DeleteTask use case
 final editTaskUseCaseProvider = Provider((ref) => EditTask(ref.watch(tasksRepositoryProvider)));     // Provide EditTask use case
 
+final searchQueryProvider = StateProvider<String>((ref) => '');
+
+final filteredTasksProvider = Provider<AsyncValue<List<Task>>>((ref) {
+  final searchQuery = ref.watch(searchQueryProvider);
+  final tasksAsyncValue = ref.watch(tasksProvider);
+
+  return tasksAsyncValue.when(
+    data: (tasks) {
+      if (searchQuery.isEmpty) {
+        return AsyncValue.data(tasks);
+      }
+      final filteredTasks = tasks.where((task) {
+        return task.title.toLowerCase().contains(searchQuery.toLowerCase());
+      }).toList();
+      return AsyncValue.data(filteredTasks);
+    },
+    loading: () => const AsyncValue.loading(),
+    error: (error, stack) => AsyncValue.error(error, stack),
+  );
+});
+
 final tasksProvider = StateNotifierProvider<TasksNotifier, AsyncValue<List<Task>>>((ref) {
   return TasksNotifier(
     ref.watch(createTaskUseCaseProvider),
